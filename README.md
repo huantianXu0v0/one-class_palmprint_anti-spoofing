@@ -1,12 +1,18 @@
-# One-Class Palmprint Anti-Spoofing via Cross-Scale Coupling and Spoof-Aware Anomaly Detection
+<h1 align="center">One-Class Palmprint Anti-Spoofing via Cross-Scale Coupling and Spoof-Aware Anomaly Detection</h1>
 
-![Pattern Recognition 2026](https://img.shields.io/badge/Pattern%20Recognition-2026-f59e0b?style=flat-square&labelColor=111827) [![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.patcog.2026.115535-b91c1c?style=flat-square&labelColor=111827)](https://doi.org/10.1016/j.patcog.2026.115535) [![Paper](https://img.shields.io/badge/Paper-ScienceDirect-16a34a?style=flat-square&labelColor=111827)](https://www.sciencedirect.com/science/article/abs/pii/S0031320326024982) [![Pretrained Weights](https://img.shields.io/badge/Weights-MEGA-2563eb?style=flat-square&labelColor=111827)](https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw) [![License](https://img.shields.io/badge/License-MIT-64748b?style=flat-square&labelColor=111827)](LICENSE)
+<p align="center">
+  <img src="https://img.shields.io/badge/Pattern%20Recognition-2026-f59e0b?style=flat-square&labelColor=111827" alt="Pattern Recognition 2026">
+  <a href="https://doi.org/10.1016/j.patcog.2026.115535"><img src="https://img.shields.io/badge/DOI-10.1016%2Fj.patcog.2026.115535-b91c1c?style=flat-square&labelColor=111827" alt="DOI"></a>
+  <a href="https://www.sciencedirect.com/science/article/abs/pii/S0031320326024982"><img src="https://img.shields.io/badge/Paper-ScienceDirect-16a34a?style=flat-square&labelColor=111827" alt="Paper"></a>
+  <a href="https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw"><img src="https://img.shields.io/badge/Weights-MEGA-2563eb?style=flat-square&labelColor=111827" alt="Weights"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square&labelColor=111827" alt="License"></a>
+</p>
 
-This repository is the official implementation of *One-class palmprint anti-spoofing via cross-scale coupling and spoof-aware anomaly detection* (Pattern Recognition, 2026).
+<p align="center">
+  <img src="assets/fig1_motivation.png" alt="Binary classification versus one-class anomaly detection" width="85%">
+</p>
 
-We reformulate palmprint anti-spoofing as **one-class anomaly learning**: the network is trained exclusively on bona fide palmprints and learns the invariant cross-scale physiological coherence that physical forgeries cannot replicate. A cross-scale encoder feeds a dual-path decoder that jointly performs pixel-level spatial reconstruction and macro-to-micro structural prediction, compacting the representation into a normality hypersphere. A Fourier amplitude spectrum mixing strategy with random masking synthesizes localized pseudo-spoofs, so a spoof-aware estimator can localize manipulated regions without overfitting to any specific attack medium. At inference, anomalies are detected by measuring deviations from the established physiological consistency.
-
-![Binary classification versus one-class anomaly detection](assets/fig1_motivation.png)
+&emsp;This repository is the official implementation of *One-class palmprint anti-spoofing via cross-scale coupling and spoof-aware anomaly detection* (Pattern Recognition, 2026).
 
 ## Repository Layout
 
@@ -37,17 +43,17 @@ We reformulate palmprint anti-spoofing as **one-class anomaly learning**: the ne
 
 ## Installation
 
-Python 3.10+ is recommended.
+&emsp;Python 3.10+ is recommended.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-All experiments in the paper were run on a single NVIDIA GeForce RTX 3060 Ti (8 GB) with Python 3.10.12 and PyTorch on CUDA.
+&emsp;All experiments in the paper were run on a single NVIDIA GeForce RTX 3060 Ti (8 GB) with Python 3.10.12 and PyTorch on CUDA.
 
 ## Pretrained Weights
 
-Download the pretrained weights from [MEGA](https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw), then place them under `checkpoints/` following the layout below. Checkpoint files are intentionally excluded from this repository.
+&emsp;Download the pretrained weights from [MEGA](https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw), then place them under `checkpoints/` following the layout below. Checkpoint files are intentionally excluded from this repository.
 
 ```text
 checkpoints/
@@ -68,18 +74,18 @@ checkpoints/
     └── P4_Screen_Print/best.pt
 ```
 
-Each `best.pt` is the checkpoint with the lowest validation HTER of its protocol, and stores the model weights, the one-class center and the exact configuration used for training.
+&emsp;Each `best.pt` is the checkpoint with the lowest validation HTER of its protocol, and stores the model weights, the one-class center and the exact configuration used for training.
 
 ## Data Preparation
 
-Two databases are used:
+&emsp;Two databases are used:
 
 - **XJTU-PalmReplay** — 96,000 palmprint images: 16,000 bona fide samples from the original MPD database and 80,000 replay attacks captured under five camera / display configurations, giving five subsets `f1`–`f5` of 16,000 fake images each.
 - **PrintPalm** — a print-attack database with bent and flattened printed palmprints, built to cover the scarce print-attack benchmarks.
 
 ![Bona fide, replay attack and print attack samples](assets/datasets.png)
 
-Images are expected to be organized as follows, and are read exclusively through CSV manifests:
+&emsp;Images are expected to be organized as follows, and are read exclusively through CSV manifests:
 
 ```text
 dataset/
@@ -94,7 +100,7 @@ dataset/
         └── test/<subject_id>/{real,f1,...,f5}/*.jpg
 ```
 
-A manifest is a CSV file with the following columns:
+&emsp;A manifest is a CSV file with the following columns:
 
 ```csv
 image_path,id,attack_type,label
@@ -102,7 +108,7 @@ dataset/PalmPrint/015M/Real/015_F_L3.jpg,015M,real,0
 dataset/PalmRepaly/part1/test/124/f1/75.jpg,PRepaly_124,screen_f1,1
 ```
 
-`label` is `0` for bona fide and `1` for spoof. **Training manifests must contain bona fide images only** — that is the whole point of the one-class setting. To regenerate the manifests, edit the `PROTOCOLS` dictionary in `scripts/make_manifest.py` and run:
+&emsp;`label` is `0` for bona fide and `1` for spoof. **Training manifests must contain bona fide images only** — that is the whole point of the one-class setting. To regenerate the manifests, edit the `PROTOCOLS` dictionary in `scripts/make_manifest.py` and run:
 
 ```bash
 python scripts/make_manifest.py
@@ -110,7 +116,7 @@ python scripts/make_manifest.py
 
 ### Evaluation Protocols
 
-Every protocol trains on bona fide palmprints only; attacks appear in the validation and test splits.
+&emsp;Every protocol trains on bona fide palmprints only; attacks appear in the validation and test splits.
 
 | Protocol | Manifest directory | Val attacks | Test attacks |
 | --- | --- | --- | --- |
@@ -122,11 +128,11 @@ Every protocol trains on bona fide palmprints only; attacks appear in the valida
 | P4-Cross-type (print → screen) | `manifests/P4-Cross-tyoe/P4_Print_Screen` | print only | screen only |
 | P4-Cross-type (screen → print) | `manifests/P4-Cross-tyoe/P4_Screen_Print` | screen only | print only |
 
-P4 is the zero-shot cross-media setting: the attack medium used to tune the threshold is never the one used at test time.
+&emsp;P4 is the zero-shot cross-media setting: the attack medium used to tune the threshold is never the one used at test time.
 
 ## Quick Start
 
-Run all commands from the repository root — image paths inside the manifests are relative to it.
+&emsp;Run all commands from the repository root — image paths inside the manifests are relative to it.
 
 ### 1. Train
 
@@ -143,7 +149,7 @@ python scripts/train_oneclass.py \
 - `--val_csv`: validation manifest (bona fide + spoof), used to select `best.pt` by lowest HTER
 - `--save_dir`: where `best.pt`, `last.pt` and the run log are written; defaults to `outputs/<run_name>`
 
-Training runs in three stages: reconstruction warm-up (stage 1), one-class center compaction (stage 2) and pseudo-spoof boundary repulsion (stage 3). The stage schedule is controlled by `configs/default.yaml`.
+&emsp;Training runs in three stages: reconstruction warm-up (stage 1), one-class center compaction (stage 2) and pseudo-spoof boundary repulsion (stage 3). The stage schedule is controlled by `configs/default.yaml`.
 
 ### 2. Evaluate
 
@@ -156,7 +162,7 @@ python scripts/test_anomaly.py \
   --output_csv outputs/P1_Screen_all
 ```
 
-The decision threshold is fixed at the EER operating point of the validation set and then applied to the test set, following ISO/IEC 30107-3. The script reports AUC, EER, APCER, BPCER, HTER and TPR@FPR=1% / 5%, and appends the report to `run_log.txt` in the output directory.
+&emsp;The decision threshold is fixed at the EER operating point of the validation set and then applied to the test set, following ISO/IEC 30107-3. The script reports AUC, EER, APCER, BPCER, HTER and TPR@FPR=1% / 5%, and appends the report to `run_log.txt` in the output directory.
 
 - `--checkpoint`: weights to evaluate; defaults to `outputs/<run_name>/best.pt`
 - `--test_csv` / `--val_csv`: manifests to score; the validation set only fixes the EER threshold
@@ -164,9 +170,9 @@ The decision threshold is fixed at the EER operating point of the validation set
 
 ## Configuration
 
-All hyper-parameters, dataset paths and model settings live in `configs/default.yaml`; nothing is hard-coded in the training or evaluation scripts. The random seed is fixed to **2026** throughout the codebase for reproducibility.
+&emsp;All hyper-parameters, dataset paths and model settings live in `configs/default.yaml`; nothing is hard-coded in the training or evaluation scripts. The random seed is fixed to **2026** throughout the codebase for reproducibility.
 
-The anomaly score is a weighted sum of four terms, configured under `score:`:
+&emsp;The anomaly score is a weighted sum of four terms, configured under `score:`:
 
 ```text
 score = alpha_rec * reconstruction error
@@ -177,7 +183,7 @@ score = alpha_rec * reconstruction error
 
 ## Results
 
-Per-protocol comparisons against state-of-the-art one-class anti-spoofing methods are reported in the paper. Run the evaluation command above to reproduce the numbers for any protocol with the released checkpoints.
+&emsp;Per-protocol comparisons against state-of-the-art one-class anti-spoofing methods are reported in the paper. Run the evaluation command above to reproduce the numbers for any protocol with the released checkpoints.
 
 <!--
 Fill in the table below from the paper, then remove this comment.
@@ -193,11 +199,11 @@ Fill in the table below from the paper, then remove this comment.
 
 ## Acknowledgements
 
-This repository builds on the XJTU-PalmReplay and MPD palmprint databases, and on the broader line of work on one-class anomaly detection for biometric presentation attack detection. We thank the authors of these resources for making them available to the community.
+&emsp;This repository builds on the XJTU-PalmReplay and MPD palmprint databases, and on the broader line of work on one-class anomaly detection for biometric presentation attack detection. We thank the authors of these resources for making them available to the community.
 
 ## Citation
 
-If you find this project useful, please cite:
+&emsp;If you find this project useful, please cite:
 
 ```bibtex
 @article{xu2026oneclass,
@@ -212,4 +218,4 @@ If you find this project useful, please cite:
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+&emsp;This project is released under the [MIT License](LICENSE).
