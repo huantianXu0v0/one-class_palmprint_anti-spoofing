@@ -1,0 +1,36 @@
+# Large artifacts: weights, training outputs, score dumps
+checkpoints/
+outputs/
+*.pt
+*.pth
+*.ckpt
+
+# Dataset images and protocol manifests (see README for how to obtain them)
+dataset/PalmPrint/
+dataset/PalmRepaly/
+manifests/
+
+# Local experiment logs
+log.txt
+run_log.txt
+test_scores.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local agent workspace
+.workbuddy/

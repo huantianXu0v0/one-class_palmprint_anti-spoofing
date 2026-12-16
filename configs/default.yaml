@@ -1,0 +1,57 @@
+run_name: "default"
+seed: 2026
+
+data:
+  train_csv: manifests/P1_Screen/P1_Screen_all/train.csv
+  val_csv: manifests/P1_Screen/P1_Screen_all/val.csv
+  test_csv: manifests/P1_Screen/P1_Screen_all/val.csv
+  image_size: 224
+  num_workers: 4
+  path_column: image_path
+  label_column: label
+  train_only_real_label: 0
+
+model:
+  in_channels: 3
+  base_channels: 48
+  embed_dim: 192
+  orientation_bins: 12
+  reliability_gate: true
+  dropout: 0.1
+
+mask:
+  patch_size: 16
+  mask_ratio: 0.35
+
+train:
+  enable_aug_pass: true
+  enable_cf_pass: true
+  epochs: 50
+  batch_size: 8
+  lr: 2.0e-4
+  weight_decay: 0.05
+  amp: true
+  log_interval: 20
+
+loss:
+  enable_gate: true
+  lambda_rec: 1.0
+  lambda_grad: 0.5
+  lambda_cs: 1.0
+  lambda_oc: 0.2
+  lambda_var: 0.05
+  lambda_aug: 0.2
+  lambda_cf: 0.3
+  lambda_gate: 0.03
+  oneclass_momentum: 0.05
+  variance_margin: 0.2
+
+score:
+  alpha_rec: 0.35
+  beta_cs: 1.0
+  gamma_oc: 0.35
+  delta_scm: 2.0
+  normalize_embeddings: true
+
+test:
+  batch_size: 8
