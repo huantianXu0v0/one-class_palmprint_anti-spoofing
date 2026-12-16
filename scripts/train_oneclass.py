@@ -156,8 +156,6 @@ def main():
     max_patience = int(cfg["train"].get("stage1_patience", 3))
 
     stage2_start_epoch = 0
-    stage3_patience = 0
-    stage3_max_patience = 10
 
     for epoch in range(1, int(cfg["train"]["epochs"]) + 1):
         torch.cuda.empty_cache()
@@ -367,16 +365,6 @@ def main():
 
         if is_best:
             torch.save(ckpt, save_dir / "best.pt")
-            if current_stage >= 3:
-                stage3_patience = 0
-        else:
-            if current_stage >= 3:
-                stage3_patience += 1
-                if stage3_patience >= stage3_max_patience:
-                    early_stop_msg = f">>> Early stop: SAL showed no improvement for {stage3_max_patience} epochs <<<"
-                    with open(log_file_path, "a", encoding="utf-8") as f:
-                        f.write(f"{datetime.datetime.now().strftime('%H:%M:%S')} - {early_stop_msg}\n")
-                    break
 
     print(f"Training finished. Checkpoints saved to: {save_dir}")
 
