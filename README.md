@@ -12,95 +12,33 @@
   <img src="assets/fig1_motivation.png" alt="Binary classification versus one-class anomaly detection" width="85%">
 </p>
 
-&emsp;This repository is the official implementation of *One-class palmprint anti-spoofing via cross-scale coupling and spoof-aware anomaly detection* (Pattern Recognition, 2026).
+&emsp;Official implementation of our paper published in *Pattern Recognition* (2026).
 
-## Repository Layout
+## Install
 
-```text
-.
-├── ocpalm/                  # Model package
-│   ├── model.py             # OCPalmNet: branches, dual-path decoder, spoof-aware head
-│   ├── backbones.py         # Multi-scale encoder
-│   ├── modules.py           # Macro / meso / micro branches, reliability gate, consistency head
-│   ├── losses.py            # Reconstruction, cross-scale, one-class and counterfactual losses
-│   ├── perturbations.py     # Fourier amplitude mixing and mask-guided pseudo-spoofs
-│   ├── anomaly.py           # Anomaly scoring at inference
-│   └── utils.py
-├── dataset/                 # Manifest-driven dataset and transforms
-├── scripts/
-│   ├── make_manifest.py     # Build train / val / test CSV manifests for each protocol
-│   ├── train_oneclass.py    # One-class training entrypoint
-│   └── test_anomaly.py      # Evaluation and ISO/IEC 30107-3 metric report
-├── configs/
-│   └── default.yaml         # Every hyper-parameter lives here
-├── assets/                  # Figures from the paper used by this README
-├── checkpoints/             # Pretrained weights (not tracked)
-├── manifests/               # Protocol CSV splits (not tracked)
-├── outputs/                 # Logs, best.pt, score CSVs and figures (not tracked)
-├── requirements.txt
-└── LICENSE
-```
-
-## Installation
-
-&emsp;Python 3.10+ is recommended.
+&emsp;Python 3.10+ (experiments were run with Python 3.10.12, PyTorch/CUDA, one RTX 3060 Ti).
 
 ```bash
 pip install -r requirements.txt
 ```
 
-&emsp;All experiments in the paper were run on a single NVIDIA GeForce RTX 3060 Ti (8 GB) with Python 3.10.12 and PyTorch on CUDA.
+## Data
 
-## Pretrained Weights
+&emsp;Two databases are used: **XJTU-PalmReplay** (16,000 bona fide MPD samples plus five replay subsets `f1`–`f5`) and **PrintPalm** (bent and flattened print attacks). Images are read only through CSV manifests.
 
-&emsp;Download the pretrained weights from [MEGA](https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw), then place them under `checkpoints/` following the layout below. Checkpoint files are intentionally excluded from this repository.
+<p align="center">
+  <img src="assets/datasets.png" alt="Bona fide, replay and print attack samples" width="85%">
+</p>
 
-```text
-checkpoints/
-├── P1_Screen/
-│   ├── P1_Screen_all/best.pt
-│   ├── P1_Screen_f1/best.pt
-│   ├── P1_Screen_f2/best.pt
-│   ├── P1_Screen_f3/best.pt
-│   ├── P1_Screen_f4/best.pt
-│   └── P1_Screen_f5/best.pt
-├── P2_Print/
-│   ├── P2_Print_all/best.pt
-│   ├── P4_Print_bend/best.pt
-│   └── P4_Print_flatten/best.pt
-├── P3_Mixed-type/mixed-type/best.pt
-└── P4_cross-type/
-    ├── P4_Print_Screen/best.pt
-    └── P4_Screen_Print/best.pt
-```
-
-&emsp;Each `best.pt` is the checkpoint with the lowest validation ACER of its protocol, and stores the model weights, the one-class center and the exact configuration used for training.
-
-## Data Preparation
-
-&emsp;Two databases are used:
-
-- **XJTU-PalmReplay** — 96,000 palmprint images: 16,000 bona fide samples from the original MPD database and 80,000 replay attacks captured under five camera / display configurations, giving five subsets `f1`–`f5` of 16,000 fake images each.
-- **PrintPalm** — a print-attack database with bent and flattened printed palmprints, built to cover the scarce print-attack benchmarks.
-
-![Bona fide, replay attack and print attack samples](assets/datasets.png)
-
-&emsp;Images are expected to be organized as follows, and are read exclusively through CSV manifests:
+&emsp;Expected image layout:
 
 ```text
 dataset/
-├── PalmPrint/
-│   └── <subject_id>/
-│       ├── Real/        # bona fide palmprints
-│       ├── Bend/        # print attack, bent
-│       └── Flatten/     # print attack, flattened
-└── PalmRepaly/
-    └── part1 ... part5/
-        ├── train/<subject_id>/{real,f1,...,f5}/*.jpg
-        └── test/<subject_id>/{real,f1,...,f5}/*.jpg
+├── PalmPrint/<subject_id>/{Real,Bend,Flatten}/*.jpg
+└── PalmRepaly/part1 ... part5/{train,test}/<subject_id>/{real,f1,...,f5}/*.jpg
 ```
 
-&emsp;A manifest is a CSV file with the following columns:
+&emsp;Manifest columns:
 
 ```csv
 image_path,id,attack_type,label
@@ -108,15 +46,11 @@ dataset/PalmPrint/015M/Real/015_F_L3.jpg,015M,real,0
 dataset/PalmRepaly/part1/test/124/f1/75.jpg,PRepaly_124,screen_f1,1
 ```
 
-&emsp;`label` is `0` for bona fide and `1` for spoof. **Training manifests must contain bona fide images only** — that is the whole point of the one-class setting. To regenerate the manifests, edit the `PROTOCOLS` dictionary in `scripts/make_manifest.py` and run:
+&emsp;`label` is `0` for bona fide and `1` for spoof; **training manifests contain bona fide samples only**. To rebuild the manifests, edit `PROTOCOLS` in `scripts/make_manifest.py` and run `python scripts/make_manifest.py`.
 
-```bash
-python scripts/make_manifest.py
-```
+### Evaluation protocols
 
-### Evaluation Protocols
-
-&emsp;Every protocol trains on bona fide palmprints only; attacks appear in the validation and test splits.
+&emsp;All protocols train on bona fide samples only. P4 is the zero-shot cross-media setting: the attack medium used for threshold tuning differs from the one used at test time.
 
 | Protocol | Manifest directory | Val attacks | Test attacks |
 | --- | --- | --- | --- |
@@ -128,32 +62,23 @@ python scripts/make_manifest.py
 | P4-Cross-type (print → screen) | `manifests/P4-Cross-tyoe/P4_Print_Screen` | print only | screen only |
 | P4-Cross-type (screen → print) | `manifests/P4-Cross-tyoe/P4_Screen_Print` | screen only | print only |
 
-&emsp;P4 is the zero-shot cross-media setting: the attack medium used to tune the threshold is never the one used at test time.
+## Weights
+
+&emsp;Download from [MEGA](https://mega.nz/folder/mW5GDRbA#fM-gjGN28fZ-O8bSyFFNSw) and place each `best.pt` under `checkpoints/<protocol>/`. Checkpoints are excluded from this repository. Each checkpoint stores the model weights, the one-class center and its training configuration.
 
 ## Quick Start
 
-&emsp;Run all commands from the repository root — image paths inside the manifests are relative to it.
-
-### 1. Train
+&emsp;Run from the repository root; manifest image paths are relative to it.
 
 ```bash
+# Train (three stages: reconstruction warm-up, one-class compaction, pseudo-spoof repulsion)
 python scripts/train_oneclass.py \
   --config configs/default.yaml \
   --train_csv manifests/P1-Screen/P1_Screen_all/train.csv \
   --val_csv   manifests/P1-Screen/P1_Screen_all/val.csv \
   --save_dir  outputs/P1_Screen_all
-```
 
-- `--config`: YAML configuration holding every hyper-parameter
-- `--train_csv`: bona fide-only training manifest
-- `--val_csv`: validation manifest (bona fide + spoof), used to select `best.pt` by lowest ACER
-- `--save_dir`: where `best.pt`, `last.pt` and the run log are written; defaults to `outputs/<run_name>`
-
-&emsp;Training runs in three stages: reconstruction warm-up (stage 1), one-class center compaction (stage 2) and pseudo-spoof boundary repulsion (stage 3). The stage schedule is controlled by `configs/default.yaml`.
-
-### 2. Evaluate
-
-```bash
+# Evaluate (threshold = EER point on validation, then applied to test)
 python scripts/test_anomaly.py \
   --config configs/default.yaml \
   --checkpoint checkpoints/P1_Screen/P1_Screen_all/best.pt \
@@ -162,48 +87,33 @@ python scripts/test_anomaly.py \
   --output_csv outputs/P1_Screen_all
 ```
 
-&emsp;The decision threshold is fixed at the EER operating point of the validation set and then applied to the test set, following ISO/IEC 30107-3. The script reports AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5%, and appends the report to `run_log.txt` in the output directory.
+&emsp;`--output_csv` writes per-sample scores (`image_path`, `label`, `score`, `score_rec`, `score_cs`, `score_oc`, `score_scm`); the metric report goes to `run_log.txt`.
 
-- `--checkpoint`: weights to evaluate; defaults to `outputs/<run_name>/best.pt`
-- `--test_csv` / `--val_csv`: manifests to score; the validation set only fixes the EER threshold
-- `--output_csv`: where the per-sample scores are written. Pass a directory to get `test_scores.csv` inside it, or a `.csv` path to name the file yourself. Each row holds `image_path`, `label` and the four score components (`score`, `score_rec`, `score_cs`, `score_oc`, `score_scm`).
+## Losses and scores
 
-## Configuration
+&emsp;Terminology follows Sec. 3.4 and 3.5 of the paper. All hyper-parameters are in `configs/default.yaml` (seed fixed to 2026).
 
-&emsp;All hyper-parameters, dataset paths and model settings live in `configs/default.yaml`; nothing is hard-coded in the training or evaluation scripts. The random seed is fixed to **2026** throughout the codebase for reproducibility.
+| Paper term (Sec. 3.4) | Code | Config weight |
+| --- | --- | --- |
+| Masked reconstruction loss | `masked_reconstruction_loss()` in `ocpalm/losses.py` | `lambda_rec`, `lambda_grad` |
+| Cross-scale structural consistency loss | `cross_scale_consistency_loss()` | `lambda_cs` |
+| Gate regularization loss | `gate_border_regularizer()` | `lambda_gate` |
+| One-class normality loss (compactness) | `OneClassCenterLoss` | `lambda_oc` |
+| Variance preservation term | `variance_regularizer()` | `lambda_var` |
+| Augmentation consistency loss | `embedding_consistency_loss()` | `lambda_aug` |
+| Spoof cue map supervision loss | `binary_cross_entropy_with_logits(scm_logits, scm_gt)` in `scripts/train_oneclass.py` | `lambda_cf` |
+| Residual-consistency loss | symmetric MSE between `error_map` and `scm_pred` in `scripts/train_oneclass.py` | `lambda_cf` |
 
-&emsp;The anomaly score is a weighted sum of four terms, configured under `score:`:
+| Paper term (Sec. 3.5) | Score field | Config weight |
+| --- | --- | --- |
+| Reconstruction score | `score_rec` in `ocpalm/anomaly.py` | `alpha_rec` |
+| Cross-scale prediction score | `score_cs` | `beta_cs` |
+| Normality score | `score_oc` | `gamma_oc` |
+| Spoof cue score | `score_scm` | `delta_scm` |
 
-```text
-score = alpha_rec * reconstruction error
-      + beta_cs   * cross-scale inconsistency
-      + gamma_oc  * distance to the one-class center
-      + delta_scm * spoof cue map response
-```
-
-## Results
-
-&emsp;Per-protocol comparisons against state-of-the-art one-class anti-spoofing methods are reported in the paper. Run the evaluation command above to reproduce the numbers for any protocol with the released checkpoints.
-
-<!--
-Fill in the table below from the paper, then remove this comment.
-
-| Protocol | AUC (%) | EER (%) | APCER (%) | BPCER (%) | ACER (%) |
-| --- | --- | --- | --- | --- | --- |
-| P1-Screen (all) | | | | | |
-| P2-Print (all) | | | | | |
-| P3-Mixed-type | | | | | |
-| P4 print -> screen | | | | | |
-| P4 screen -> print | | | | | |
--->
-
-## Acknowledgements
-
-&emsp;This repository builds on the XJTU-PalmReplay and MPD palmprint databases, and on the broader line of work on one-class anomaly detection for biometric presentation attack detection. We thank the authors of these resources for making them available to the community.
+&emsp;The final anomaly score is the weighted sum of the four scores. Report metrics: AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5% (ISO/IEC 30107-3). Full comparisons are in the paper.
 
 ## Citation
-
-&emsp;If you find this project useful, please cite:
 
 ```bibtex
 @article{xu2026oneclass,
@@ -218,4 +128,4 @@ Fill in the table below from the paper, then remove this comment.
 
 ## License
 
-&emsp;This project is released under the [MIT License](LICENSE).
+&emsp;[MIT](LICENSE). Built on the XJTU-PalmReplay and MPD palmprint databases.
