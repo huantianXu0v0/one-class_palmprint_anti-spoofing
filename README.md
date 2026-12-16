@@ -1,6 +1,5 @@
 <h1 align="center">One-Class Palmprint Anti-Spoofing via Cross-Scale Coupling and Spoof-Aware Anomaly Detection</h1>
 
-&emsp;Official implementation of our paper published in *Pattern Recognition* (2026).
 <p align="center">
   <img src="https://img.shields.io/badge/Pattern%20Recognition-2026-f59e0b?style=flat-square&labelColor=111827" alt="Pattern Recognition 2026">
   <a href="https://doi.org/10.1016/j.patcog.2026.115535"><img src="https://img.shields.io/badge/DOI-10.1016%2Fj.patcog.2026.115535-b91c1c?style=flat-square&labelColor=111827" alt="DOI"></a>
@@ -13,7 +12,7 @@
   <img src="assets/fig1_motivation.png" alt="Binary classification versus one-class anomaly detection" width="85%">
 </p>
 
-
+&emsp;Official implementation of our paper published in *Pattern Recognition* (2026). We reformulate palmprint anti-spoofing as **one-class anomaly detection**: trained only on bona fide palms, the network learns the invariant cross-scale physiological coherence that physical forgeries cannot replicate. A cross-scale encoder with a dual-path decoder models this consistency, and Fourier-based pseudo-spoof synthesis with random masking teaches a spoof-aware estimator to localize unseen attacks without using any real spoof samples.
 
 ## Install
 
