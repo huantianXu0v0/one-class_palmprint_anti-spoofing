@@ -35,22 +35,22 @@ train:
 
 loss:
   enable_gate: true
-  lambda_rec: 1.0
-  lambda_grad: 0.5
-  lambda_cs: 1.0
-  lambda_oc: 0.2
-  lambda_var: 0.05
-  lambda_aug: 0.2
-  lambda_cf: 0.3
-  lambda_gate: 0.03
+  lambda_rec: 1.0      # L_rec
+  lambda_grad: 0.5     # L_rec gradient term
+  lambda_cs: 1.0       # L_cs
+  lambda_oc: 0.2       # L_oc compactness (lambda_c)
+  lambda_var: 0.05     # L_oc variance (lambda_v)
+  lambda_aug: 0.2      # L_aug
+  lambda_cf: 0.3       # lambda_cf*(L_scm + L_con)
+  lambda_gate: 0.03    # L_gate
   oneclass_momentum: 0.05
-  variance_margin: 0.2
+  variance_margin: 0.2 # m_v
 
 score:
-  alpha_rec: 0.35
-  beta_cs: 1.0
-  gamma_oc: 0.35
-  delta_scm: 2.0
+  alpha_rec: 0.35   # alpha * S_rec
+  beta_cs: 1.0      # beta * S_cs
+  gamma_oc: 0.35    # gamma * S_oc
+  delta_scm: 2.0    # delta * S_scm
   normalize_embeddings: true
 
 test:

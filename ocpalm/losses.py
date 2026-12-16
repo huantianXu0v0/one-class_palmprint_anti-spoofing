@@ -36,6 +36,7 @@ def make_patch_mask(batch: int, height: int, width: int, patch_size: int, mask_r
     return mask
 
 def masked_reconstruction_loss(x: torch.Tensor, recon: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    # L_rec (Eq. 7): L1 and gradient terms over mask M, x=X, recon=X_hat
     if mask.shape[-2:] != x.shape[-2:]:
         mask = F.interpolate(mask, size=x.shape[-2:], mode="nearest")
     denom = mask.mean().clamp_min(1e-6)
@@ -47,6 +48,7 @@ def masked_reconstruction_loss(x: torch.Tensor, recon: torch.Tensor, mask: torch
     return l1, grad
 
 def cross_scale_consistency_loss(pred_micro: torch.Tensor, micro_map: torch.Tensor, gate: Optional[torch.Tensor] = None) -> torch.Tensor:
+    # L_cs (Eq. 8): w(p)*||A_hat_micro - sg(A_micro)||^2; gate G gives w(p)
     target = micro_map.detach()
     diff = (pred_micro - target).pow(2).mean(dim=1, keepdim=True)
     if gate is not None:
@@ -58,6 +60,7 @@ def cross_scale_score(pred_micro: torch.Tensor, micro_map: torch.Tensor) -> torc
     return (pred_micro - micro_map).pow(2).mean(dim=(1, 2, 3))
 
 class OneClassCenterLoss(nn.Module):
+    # L_oc compactness (Eq. 11): lambda_c/N*sum||z_i-mu_z||^2; center=mu_z (EMA)
     def __init__(self, dim: int, momentum: float = 0.05, normalize: bool = True):
         super().__init__()
         self.momentum = momentum
@@ -93,16 +96,19 @@ class OneClassCenterLoss(nn.Module):
         return (zz - c).pow(2).sum(dim=1)
 
 def variance_regularizer(z: torch.Tensor, margin: float = 0.2) -> torch.Tensor:
+    # L_oc variance (Eq. 11): lambda_v/D*sum max(0, m_v - sigma_d); margin=m_v
     z = F.normalize(z, dim=1)
     std = torch.sqrt(z.var(dim=0) + 1e-6)
     return F.relu(margin - std).mean()
 
 def embedding_consistency_loss(z1: torch.Tensor, z2: torch.Tensor) -> torch.Tensor:
+    # L_aug (Eq. 12): 1/N*sum||z_i - z_i'||^2 between two augmented views
     z1 = F.normalize(z1, dim=1)
     z2 = F.normalize(z2, dim=1)
     return (z1 - z2).pow(2).sum(dim=1).mean()
 
 def gate_border_regularizer(gate: torch.Tensor) -> torch.Tensor:
+    # L_gate (Eq. 9): sum G(p)B(p) + lambda_s*(Mean(G)-rho)^2; rho=0.5
     b, _, h, w = gate.shape
     yy = torch.linspace(-1.0, 1.0, h, device=gate.device, dtype=gate.dtype).view(1, 1, h, 1)
     xx = torch.linspace(-1.0, 1.0, w, device=gate.device, dtype=gate.dtype).view(1, 1, 1, w)

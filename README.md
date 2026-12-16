@@ -71,7 +71,7 @@ dataset/PalmRepaly/part1/test/124/f1/75.jpg,PRepaly_124,screen_f1,1
 &emsp;Run from the repository root; manifest image paths are relative to it.
 
 ```bash
-# Train (three stages: reconstruction warm-up, one-class compaction, pseudo-spoof repulsion)
+# Train (three stages: PCL -> GNM -> SAL)
 python scripts/train_oneclass.py \
   --config configs/default.yaml \
   --train_csv manifests/P1-Screen/P1_Screen_all/train.csv \
@@ -89,29 +89,11 @@ python scripts/test_anomaly.py \
 
 &emsp;`--output_csv` writes per-sample scores (`image_path`, `label`, `score`, `score_rec`, `score_cs`, `score_oc`, `score_scm`); the metric report goes to `run_log.txt`.
 
-## Losses and scores
+## Training stages
 
-&emsp;Terminology follows Sec. 3.4 and 3.5 of the paper. All hyper-parameters are in `configs/default.yaml` (seed fixed to 2026).
+&emsp;Training follows the three stages in Sec. 3.4 of the paper: physiological consistency learning (PCL), global normality modeling (GNM) and spoof-aware learning (SAL). Code variables are annotated inline with the symbols used in the paper. All hyper-parameters are in `configs/default.yaml`.
 
-| Paper term (Sec. 3.4) | Code | Config weight |
-| --- | --- | --- |
-| Masked reconstruction loss | `masked_reconstruction_loss()` in `ocpalm/losses.py` | `lambda_rec`, `lambda_grad` |
-| Cross-scale structural consistency loss | `cross_scale_consistency_loss()` | `lambda_cs` |
-| Gate regularization loss | `gate_border_regularizer()` | `lambda_gate` |
-| One-class normality loss (compactness) | `OneClassCenterLoss` | `lambda_oc` |
-| Variance preservation term | `variance_regularizer()` | `lambda_var` |
-| Augmentation consistency loss | `embedding_consistency_loss()` | `lambda_aug` |
-| Spoof cue map supervision loss | `binary_cross_entropy_with_logits(scm_logits, scm_gt)` in `scripts/train_oneclass.py` | `lambda_cf` |
-| Residual-consistency loss | symmetric MSE between `error_map` and `scm_pred` in `scripts/train_oneclass.py` | `lambda_cf` |
-
-| Paper term (Sec. 3.5) | Score field | Config weight |
-| --- | --- | --- |
-| Reconstruction score | `score_rec` in `ocpalm/anomaly.py` | `alpha_rec` |
-| Cross-scale prediction score | `score_cs` | `beta_cs` |
-| Normality score | `score_oc` | `gamma_oc` |
-| Spoof cue score | `score_scm` | `delta_scm` |
-
-&emsp;The final anomaly score is the weighted sum of the four scores. Report metrics: AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5% (ISO/IEC 30107-3). Full comparisons are in the paper.
+&emsp;Report metrics: AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5% (ISO/IEC 30107-3). Full comparisons are in the paper.
 
 ## Citation
 

@@ -17,6 +17,8 @@ from tqdm import tqdm
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+STAGE_NAMES = {1: "PCL", 2: "GNM", 3: "SAL"}
+
 from ocpalm import build_model_from_config
 from ocpalm.anomaly import anomaly_score
 from ocpalm.losses import (
@@ -166,7 +168,7 @@ def main():
         enable_aug = (current_stage >= 2) and bool(cfg["train"].get("enable_aug_pass", True))
         enable_cf = (current_stage >= 3) and bool(cfg["train"].get("enable_cf_pass", True))
 
-        pbar = tqdm(loader, desc=f"Stage {current_stage} | epoch {epoch}")
+        pbar = tqdm(loader, desc=f"{STAGE_NAMES[current_stage]} | epoch {epoch}")
         for batch in pbar:
             x = batch["image"].to(device, non_blocking=True)
             x_aug = batch["image_aug"].to(device, non_blocking=True)
@@ -180,45 +182,48 @@ def main():
             with autocast(enabled=scaler.is_enabled()):
                 out = model(x, mask=mask)
 
+                # PCL (Sec. 3.4, Eq. 7-10): x=X, recon=X_hat, mask=M
                 rec_l1, rec_grad = masked_reconstruction_loss(x, out["recon"], mask)
-                loss_rec = rec_l1 * float(loss_cfg.get("lambda_rec", 1.0)) + rec_grad * float(loss_cfg.get("lambda_grad", 0.5))
-                loss_cs = cross_scale_consistency_loss(out["pred_micro"], out["micro_map"], out["gate"]) * float(loss_cfg.get("lambda_cs", 1.0))
+                loss_rec = rec_l1 * float(loss_cfg.get("lambda_rec", 1.0)) + rec_grad * float(loss_cfg.get("lambda_grad", 0.5))   # L_rec
+                loss_cs = cross_scale_consistency_loss(out["pred_micro"], out["micro_map"], out["gate"]) * float(loss_cfg.get("lambda_cs", 1.0))   # L_cs
 
                 loss_gate = 0.0
                 if bool(loss_cfg.get("enable_gate", True)):
-                    loss_gate = gate_border_regularizer(out["gate"]) * float(loss_cfg.get("lambda_gate", 0.03))
+                    loss_gate = gate_border_regularizer(out["gate"]) * float(loss_cfg.get("lambda_gate", 0.03))   # L_gate
 
-                loss_val = loss_rec + loss_cs + loss_gate
+                loss_val = loss_rec + loss_cs + loss_gate   # L_S1
 
+                # GNM (Sec. 3.4, Eq. 11-13)
                 if enable_oc:
-                    loss_oc = oc_loss_fn(out["z"], update=True) * float(loss_cfg.get("lambda_oc", 0.2))
-                    loss_var = variance_regularizer(out["z"], float(loss_cfg.get("variance_margin", 0.2))) * float(loss_cfg.get("lambda_var", 0.05))
-                    loss_val = loss_val + loss_oc + loss_var
+                    loss_oc = oc_loss_fn(out["z"], update=True) * float(loss_cfg.get("lambda_oc", 0.2))   # L_oc compactness: lambda_c*||z_i-mu_z||^2
+                    loss_var = variance_regularizer(out["z"], float(loss_cfg.get("variance_margin", 0.2))) * float(loss_cfg.get("lambda_var", 0.05))   # L_oc variance: lambda_v*max(0,m_v-sigma_d)
+                    loss_val = loss_val + loss_oc + loss_var   # L_S2
 
                 loss_aug_disp = 0.0
                 if enable_aug:
                     out_aug = model(x_aug, mask=None)
-                    loss_aug_val = embedding_consistency_loss(out["z"], out_aug["z"]) * float(loss_cfg.get("lambda_aug", 0.2))
+                    loss_aug_val = embedding_consistency_loss(out["z"], out_aug["z"]) * float(loss_cfg.get("lambda_aug", 0.2))   # L_aug: ||z_i-z_i'||^2
                     loss_val = loss_val + loss_aug_val
                     loss_aug_disp = float(loss_aug_val.detach().cpu())
 
+                # SAL (Sec. 3.4, Eq. 14-16)
                 loss_cf_disp = 0.0
                 if enable_cf:
-                    x_cf, scm_gt = mask_guided_pseudo_spoof(x.detach())
+                    x_cf, scm_gt = mask_guided_pseudo_spoof(x.detach())   # scm_gt=M_gt
                     out_cf = model(x_cf, mask=None)
 
-                    scm_logits = out_cf["scm_logits"]
-                    scm_pred = out_cf["scm_pred"]
+                    scm_logits = out_cf["scm_logits"]   # M_hat (logits)
+                    scm_pred = out_cf["scm_pred"]       # M_hat
                     recon_cf = out_cf["recon"]
 
-                    error_map = torch.mean(torch.abs(x_cf - recon_cf), dim=1, keepdim=True)
+                    error_map = torch.mean(torch.abs(x_cf - recon_cf), dim=1, keepdim=True)   # R_ps
 
-                    loss_scm_bce = F.binary_cross_entropy_with_logits(scm_logits, scm_gt)
+                    loss_scm_bce = F.binary_cross_entropy_with_logits(scm_logits, scm_gt)   # L_scm: BCE(M_gt, M_hat)
 
-                    loss_consistency = F.mse_loss(error_map, scm_pred.detach()) + F.mse_loss(scm_pred, error_map.detach())
+                    loss_consistency = F.mse_loss(error_map, scm_pred.detach()) + F.mse_loss(scm_pred, error_map.detach())   # L_con: ||R_ps-sg(M_hat)||^2 + ||M_hat-sg(R_ps)||^2
 
-                    loss_cf_val = (loss_scm_bce + loss_consistency) * float(loss_cfg.get("lambda_cf", 1.0))
-                    loss_val = loss_val + loss_cf_val
+                    loss_cf_val = (loss_scm_bce + loss_consistency) * float(loss_cfg.get("lambda_cf", 1.0))   # lambda_cf*(L_scm+L_con)
+                    loss_val = loss_val + loss_cf_val   # L_S3
                     loss_cf_disp = float(loss_cf_val.detach().cpu())
 
             scaler.scale(loss_val).backward()
@@ -259,7 +264,7 @@ def main():
             val_labels = []
             num_val_batches = 0
             with torch.no_grad():
-                for batch in tqdm(val_loader, desc=f"Stage {current_stage} | epoch {epoch} (val)", leave=False):
+                for batch in tqdm(val_loader, desc=f"{STAGE_NAMES[current_stage]} | epoch {epoch} (val)", leave=False):
                     x_v = batch["image"].to(device, non_blocking=True)
                     lab_v = batch["label"].numpy()
                     mask_v = make_patch_mask(
@@ -353,9 +358,9 @@ def main():
             if val_hter < best_loss:
                 best_loss = val_hter
                 is_best = True
-            log_line = f"[S{current_stage}] epoch={epoch} lr={current_lr:.2e} loss={avg_loss:.4f} | val_PSNR={val_psnr:.2f}dB val_AUC={val_auc*100:.2f}% val_HTER={val_hter*100:.2f}% (best={best_loss*100:.2f}%)"
+            log_line = f"[{STAGE_NAMES[current_stage]}] epoch={epoch} lr={current_lr:.2e} loss={avg_loss:.4f} | val_PSNR={val_psnr:.2f}dB val_AUC={val_auc*100:.2f}% val_HTER={val_hter*100:.2f}% (best={best_loss*100:.2f}%)"
         else:
-            log_line = f"[Stage 1: Warmup] epoch={epoch} lr={current_lr:.2e} loss={avg_loss:.6f} | val_PSNR={val_psnr:.2f}dB"
+            log_line = f"[PCL] epoch={epoch} lr={current_lr:.2e} loss={avg_loss:.6f} | val_PSNR={val_psnr:.2f}dB"
 
         with open(log_file_path, "a", encoding="utf-8") as f:
             f.write(f"{datetime.datetime.now().strftime('%H:%M:%S')} - {log_line}\n")
@@ -368,7 +373,7 @@ def main():
             if current_stage >= 3:
                 stage3_patience += 1
                 if stage3_patience >= stage3_max_patience:
-                    early_stop_msg = f">>> 早停触发: 阶段 3 连续 {stage3_max_patience} 个epoch没有性能提升，为您自动停止训练，节省时间 <<<"
+                    early_stop_msg = f">>> Early stop: SAL showed no improvement for {stage3_max_patience} epochs <<<"
                     with open(log_file_path, "a", encoding="utf-8") as f:
                         f.write(f"{datetime.datetime.now().strftime('%H:%M:%S')} - {early_stop_msg}\n")
                     break
