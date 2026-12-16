@@ -89,12 +89,6 @@ python scripts/test_anomaly.py \
 
 &emsp;`--output_csv` writes per-sample scores (`image_path`, `label`, `score`, `score_rec`, `score_cs`, `score_oc`, `score_scm`); the metric report goes to `run_log.txt`.
 
-## Training stages
-
-&emsp;Training follows the three stages in Sec. 3.4 of the paper: physiological consistency learning (PCL), global normality modeling (GNM) and spoof-aware learning (SAL). Code variables are annotated inline with the symbols used in the paper. All hyper-parameters are in `configs/default.yaml`.
-
-&emsp;Report metrics: AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5% (ISO/IEC 30107-3). Full comparisons are in the paper.
-
 ## Citation
 
 ```bibtex
