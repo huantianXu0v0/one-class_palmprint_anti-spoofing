@@ -112,15 +112,15 @@ python scripts/make_manifest.py
 
 Every protocol trains on bona fide palmprints only; attacks appear in the validation and test splits.
 
-| Protocol | Manifest directory | Val attacks | Test attacks | Train / Val / Test |
-| --- | --- | --- | --- | --- |
-| P1-Screen (all) | `manifests/P1-Screen/P1_Screen_all` | screen f1–f5 | screen f1–f5 | 5,412 / 4,800 / 9,449 |
-| P1-Screen (f1 … f5) | `manifests/P1-Screen/P1_Screen_f1` … `f5` | one replay subset | same subset | 5,412 / 1,600 / 3,149 |
-| P2-Print (all) | `manifests/P2-Print/P2_Print_all` | bend + flatten | bend + flatten | 1,800 / 826 / 1,689 |
-| P2-Print (bend / flatten) | `manifests/P2-Print/P2_Print_bend` / `_flatten` | one print type | same type | 1,800 / 549 / 1,121 |
-| P3-Mixed-type | `manifests/P3-Mixed-type/P3-Mmixed-type` | print + screen | print + screen | 7,149 / 4,662 / 12,693 |
-| P4-Cross-type (print → screen) | `manifests/P4-Cross-tyoe/P4_Print_Screen` | print only | screen only | 2,092 / 1,579 / 46,716 |
-| P4-Cross-type (screen → print) | `manifests/P4-Cross-tyoe/P4_Screen_Print` | screen only | print only | 6,212 / 8,969 / 7,938 |
+| Protocol | Manifest directory | Val attacks | Test attacks |
+| --- | --- | --- | --- |
+| P1-Screen (all) | `manifests/P1-Screen/P1_Screen_all` | screen f1–f5 | screen f1–f5 |
+| P1-Screen (f1 … f5) | `manifests/P1-Screen/P1_Screen_f1` … `f5` | one replay subset | same subset |
+| P2-Print (all) | `manifests/P2-Print/P2_Print_all` | bend + flatten | bend + flatten |
+| P2-Print (bend / flatten) | `manifests/P2-Print/P2_Print_bend` / `_flatten` | one print type | same type |
+| P3-Mixed-type | `manifests/P3-Mixed-type/P3-Mmixed-type` | print + screen | print + screen |
+| P4-Cross-type (print → screen) | `manifests/P4-Cross-tyoe/P4_Print_Screen` | print only | screen only |
+| P4-Cross-type (screen → print) | `manifests/P4-Cross-tyoe/P4_Screen_Print` | screen only | print only |
 
 P4 is the zero-shot cross-media setting: the attack medium used to tune the threshold is never the one used at test time.
 
