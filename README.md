@@ -74,7 +74,7 @@ checkpoints/
     └── P4_Screen_Print/best.pt
 ```
 
-&emsp;Each `best.pt` is the checkpoint with the lowest validation HTER of its protocol, and stores the model weights, the one-class center and the exact configuration used for training.
+&emsp;Each `best.pt` is the checkpoint with the lowest validation ACER of its protocol, and stores the model weights, the one-class center and the exact configuration used for training.
 
 ## Data Preparation
 
@@ -146,7 +146,7 @@ python scripts/train_oneclass.py \
 
 - `--config`: YAML configuration holding every hyper-parameter
 - `--train_csv`: bona fide-only training manifest
-- `--val_csv`: validation manifest (bona fide + spoof), used to select `best.pt` by lowest HTER
+- `--val_csv`: validation manifest (bona fide + spoof), used to select `best.pt` by lowest ACER
 - `--save_dir`: where `best.pt`, `last.pt` and the run log are written; defaults to `outputs/<run_name>`
 
 &emsp;Training runs in three stages: reconstruction warm-up (stage 1), one-class center compaction (stage 2) and pseudo-spoof boundary repulsion (stage 3). The stage schedule is controlled by `configs/default.yaml`.
@@ -162,7 +162,7 @@ python scripts/test_anomaly.py \
   --output_csv outputs/P1_Screen_all
 ```
 
-&emsp;The decision threshold is fixed at the EER operating point of the validation set and then applied to the test set, following ISO/IEC 30107-3. The script reports AUC, EER, APCER, BPCER, HTER and TPR@FPR=1% / 5%, and appends the report to `run_log.txt` in the output directory.
+&emsp;The decision threshold is fixed at the EER operating point of the validation set and then applied to the test set, following ISO/IEC 30107-3. The script reports AUC, EER, APCER, BPCER, ACER and TPR@FPR=1% / 5%, and appends the report to `run_log.txt` in the output directory.
 
 - `--checkpoint`: weights to evaluate; defaults to `outputs/<run_name>/best.pt`
 - `--test_csv` / `--val_csv`: manifests to score; the validation set only fixes the EER threshold
@@ -188,7 +188,7 @@ score = alpha_rec * reconstruction error
 <!--
 Fill in the table below from the paper, then remove this comment.
 
-| Protocol | AUC (%) | EER (%) | APCER (%) | BPCER (%) | HTER (%) |
+| Protocol | AUC (%) | EER (%) | APCER (%) | BPCER (%) | ACER (%) |
 | --- | --- | --- | --- | --- | --- |
 | P1-Screen (all) | | | | | |
 | P2-Print (all) | | | | | |
