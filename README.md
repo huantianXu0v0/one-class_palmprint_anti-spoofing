@@ -1,3 +1,8 @@
+<p align="center">
+<a href="./README.md"><img src="https://img.shields.io/badge/English-EN-16a34a?style=flat-square&labelColor=111827" alt="English"></a>
+<a href="./README-zh.md"><img src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-CN-64748b?style=flat-square&labelColor=111827" alt="中文"></a>
+</p>
+
 <h1 align="center">One-Class Palmprint Anti-Spoofing via Cross-Scale Coupling and Spoof-Aware Anomaly Detection</h1>
 
 <p align="center">
